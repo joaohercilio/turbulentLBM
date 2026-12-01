@@ -2,7 +2,6 @@
 
 
 #include <cmath>
-#include <numbers>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -25,7 +24,7 @@ constexpr double U_SCALE {1};
 // caso ROLLUP de Rogers & Moser (1992), o mesmo de ML/initial.py
 constexpr double U {0.05};
 constexpr double RE {500};
-constexpr double DELTA_W {NX / (1.16 * 2 * std::numbers::pi)};
+constexpr double DELTA_W {NX / (1.16 * 2 * PI)};
 constexpr double NU {U * DELTA_W / RE};
 
 constexpr dfloat TAU {static_cast<dfloat>(0.5 + 3 * NU)};

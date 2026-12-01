@@ -20,43 +20,43 @@ static __device__ __forceinline__ dfloat reconstructPopulation(
     switch (k) {
 
         case 0:
-            return (1.0f/3.0f)*drho - 1.0f/2.0f*pxx - 1.0f/2.0f*pyy - 1.0f/2.0f*pzz;
+            return (static_cast<dfloat>(1.0/3.0))*drho - static_cast<dfloat>(1.0/2.0)*pxx - static_cast<dfloat>(1.0/2.0)*pyy - static_cast<dfloat>(1.0/2.0)*pzz;
         case 1:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jx + (1.0f/6.0f)*pxx - 1.0f/12.0f*pyy - 1.0f/12.0f*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jx + (static_cast<dfloat>(1.0/6.0))*pxx - static_cast<dfloat>(1.0/12.0)*pyy - static_cast<dfloat>(1.0/12.0)*pzz;
         case 2:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jx + (1.0f/6.0f)*pxx - 1.0f/12.0f*pyy - 1.0f/12.0f*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jx + (static_cast<dfloat>(1.0/6.0))*pxx - static_cast<dfloat>(1.0/12.0)*pyy - static_cast<dfloat>(1.0/12.0)*pzz;
         case 3:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jy - 1.0f/12.0f*pxx + (1.0f/6.0f)*pyy - 1.0f/12.0f*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jy - static_cast<dfloat>(1.0/12.0)*pxx + (static_cast<dfloat>(1.0/6.0))*pyy - static_cast<dfloat>(1.0/12.0)*pzz;
         case 4:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jy - 1.0f/12.0f*pxx + (1.0f/6.0f)*pyy - 1.0f/12.0f*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jy - static_cast<dfloat>(1.0/12.0)*pxx + (static_cast<dfloat>(1.0/6.0))*pyy - static_cast<dfloat>(1.0/12.0)*pzz;
         case 5:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jz - 1.0f/12.0f*pxx - 1.0f/12.0f*pyy + (1.0f/6.0f)*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jz - static_cast<dfloat>(1.0/12.0)*pxx - static_cast<dfloat>(1.0/12.0)*pyy + (static_cast<dfloat>(1.0/6.0))*pzz;
         case 6:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jz - 1.0f/12.0f*pxx - 1.0f/12.0f*pyy + (1.0f/6.0f)*pzz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jz - static_cast<dfloat>(1.0/12.0)*pxx - static_cast<dfloat>(1.0/12.0)*pyy + (static_cast<dfloat>(1.0/6.0))*pzz;
         case 7:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx + (1.0f/12.0f)*jy + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz;
         case 8:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx - 1.0f/12.0f*jy + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz;
         case 9:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx - 1.0f/12.0f*jy + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz;
         case 10:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx + (1.0f/12.0f)*jy + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz;
         case 11:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx + (1.0f/12.0f)*jz + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx + (static_cast<dfloat>(1.0/12.0))*jz + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 12:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx - 1.0f/12.0f*jz + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx - static_cast<dfloat>(1.0/12.0)*jz + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 13:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx - 1.0f/12.0f*jz + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx - static_cast<dfloat>(1.0/12.0)*jz + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 14:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx + (1.0f/12.0f)*jz + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx + (static_cast<dfloat>(1.0/12.0))*jz + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 15:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jy - 1.0f/12.0f*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy + (1.0f/4.0f)*pyz + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jy - static_cast<dfloat>(1.0/12.0)*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy + (static_cast<dfloat>(1.0/4.0))*pyz + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 16:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jy + (1.0f/12.0f)*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy + (1.0f/4.0f)*pyz + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy + (static_cast<dfloat>(1.0/4.0))*pyz + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 17:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jy + (1.0f/12.0f)*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy - 1.0f/4.0f*pyz + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/4.0)*pyz + (static_cast<dfloat>(1.0/12.0))*pzz;
         case 18:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jy - 1.0f/12.0f*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy - 1.0f/4.0f*pyz + (1.0f/12.0f)*pzz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jy - static_cast<dfloat>(1.0/12.0)*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/4.0)*pyz + (static_cast<dfloat>(1.0/12.0))*pzz;
     }
     return 0;
 }
@@ -85,43 +85,43 @@ static __device__ __forceinline__ dfloat reconstructPopulation(
     switch (k) {
 
         case 0:
-            return (1.0f/3.0f)*drho - 1.0f/2.0f*pxx - 1.0f/2.0f*pyy - 1.0f/2.0f*pzz;
+            return (static_cast<dfloat>(1.0/3.0))*drho - static_cast<dfloat>(1.0/2.0)*pxx - static_cast<dfloat>(1.0/2.0)*pyy - static_cast<dfloat>(1.0/2.0)*pzz;
         case 1:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jx + (1.0f/6.0f)*pxx - 1.0f/12.0f*pyy - 1.0f/12.0f*pzz - uy*pxy - uz*pxz - 1.0f/2.0f*ux*pyy - 1.0f/2.0f*ux*pzz + rho*ux*uy*uy + rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jx + (static_cast<dfloat>(1.0/6.0))*pxx - static_cast<dfloat>(1.0/12.0)*pyy - static_cast<dfloat>(1.0/12.0)*pzz - uy*pxy - uz*pxz - static_cast<dfloat>(1.0/2.0)*ux*pyy - static_cast<dfloat>(1.0/2.0)*ux*pzz + rho*ux*uy*uy + rho*ux*uz*uz;
         case 2:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jx + (1.0f/6.0f)*pxx - 1.0f/12.0f*pyy - 1.0f/12.0f*pzz + uy*pxy + uz*pxz + (1.0f/2.0f)*ux*pyy + (1.0f/2.0f)*ux*pzz - rho*ux*uy*uy - rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jx + (static_cast<dfloat>(1.0/6.0))*pxx - static_cast<dfloat>(1.0/12.0)*pyy - static_cast<dfloat>(1.0/12.0)*pzz + uy*pxy + uz*pxz + (static_cast<dfloat>(1.0/2.0))*ux*pyy + (static_cast<dfloat>(1.0/2.0))*ux*pzz - rho*ux*uy*uy - rho*ux*uz*uz;
         case 3:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jy - 1.0f/12.0f*pxx + (1.0f/6.0f)*pyy - 1.0f/12.0f*pzz - 1.0f/2.0f*uy*pxx - ux*pxy - uz*pyz - 1.0f/2.0f*uy*pzz + rho*ux*ux*uy + rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jy - static_cast<dfloat>(1.0/12.0)*pxx + (static_cast<dfloat>(1.0/6.0))*pyy - static_cast<dfloat>(1.0/12.0)*pzz - static_cast<dfloat>(1.0/2.0)*uy*pxx - ux*pxy - uz*pyz - static_cast<dfloat>(1.0/2.0)*uy*pzz + rho*ux*ux*uy + rho*uy*uz*uz;
         case 4:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jy - 1.0f/12.0f*pxx + (1.0f/6.0f)*pyy - 1.0f/12.0f*pzz + (1.0f/2.0f)*uy*pxx + ux*pxy + uz*pyz + (1.0f/2.0f)*uy*pzz - rho*ux*ux*uy - rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jy - static_cast<dfloat>(1.0/12.0)*pxx + (static_cast<dfloat>(1.0/6.0))*pyy - static_cast<dfloat>(1.0/12.0)*pzz + (static_cast<dfloat>(1.0/2.0))*uy*pxx + ux*pxy + uz*pyz + (static_cast<dfloat>(1.0/2.0))*uy*pzz - rho*ux*ux*uy - rho*uy*uz*uz;
         case 5:
-            return (1.0f/18.0f)*drho + (1.0f/6.0f)*jz - 1.0f/12.0f*pxx - 1.0f/12.0f*pyy + (1.0f/6.0f)*pzz - 1.0f/2.0f*uz*pxx - ux*pxz - 1.0f/2.0f*uz*pyy - uy*pyz + rho*ux*ux*uz + rho*uy*uy*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho + (static_cast<dfloat>(1.0/6.0))*jz - static_cast<dfloat>(1.0/12.0)*pxx - static_cast<dfloat>(1.0/12.0)*pyy + (static_cast<dfloat>(1.0/6.0))*pzz - static_cast<dfloat>(1.0/2.0)*uz*pxx - ux*pxz - static_cast<dfloat>(1.0/2.0)*uz*pyy - uy*pyz + rho*ux*ux*uz + rho*uy*uy*uz;
         case 6:
-            return (1.0f/18.0f)*drho - 1.0f/6.0f*jz - 1.0f/12.0f*pxx - 1.0f/12.0f*pyy + (1.0f/6.0f)*pzz + (1.0f/2.0f)*uz*pxx + ux*pxz + (1.0f/2.0f)*uz*pyy + uy*pyz - rho*ux*ux*uz - rho*uy*uy*uz;
+            return (static_cast<dfloat>(1.0/18.0))*drho - static_cast<dfloat>(1.0/6.0)*jz - static_cast<dfloat>(1.0/12.0)*pxx - static_cast<dfloat>(1.0/12.0)*pyy + (static_cast<dfloat>(1.0/6.0))*pzz + (static_cast<dfloat>(1.0/2.0))*uz*pxx + ux*pxz + (static_cast<dfloat>(1.0/2.0))*uz*pyy + uy*pyz - rho*ux*ux*uz - rho*uy*uy*uz;
         case 7:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx + (1.0f/12.0f)*jy + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz + (1.0f/4.0f)*uy*pxx + (1.0f/2.0f)*ux*pxy + (1.0f/2.0f)*uy*pxy + (1.0f/4.0f)*ux*pyy - 1.0f/2.0f*rho*ux*ux*uy - 1.0f/2.0f*rho*ux*uy*uy;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz + (static_cast<dfloat>(1.0/4.0))*uy*pxx + (static_cast<dfloat>(1.0/2.0))*ux*pxy + (static_cast<dfloat>(1.0/2.0))*uy*pxy + (static_cast<dfloat>(1.0/4.0))*ux*pyy - static_cast<dfloat>(1.0/2.0)*rho*ux*ux*uy - static_cast<dfloat>(1.0/2.0)*rho*ux*uy*uy;
         case 8:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx - 1.0f/12.0f*jy + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz - 1.0f/4.0f*uy*pxx - 1.0f/2.0f*ux*pxy - 1.0f/2.0f*uy*pxy - 1.0f/4.0f*ux*pyy + (1.0f/2.0f)*rho*ux*ux*uy + (1.0f/2.0f)*rho*ux*uy*uy;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz - static_cast<dfloat>(1.0/4.0)*uy*pxx - static_cast<dfloat>(1.0/2.0)*ux*pxy - static_cast<dfloat>(1.0/2.0)*uy*pxy - static_cast<dfloat>(1.0/4.0)*ux*pyy + (static_cast<dfloat>(1.0/2.0))*rho*ux*ux*uy + (static_cast<dfloat>(1.0/2.0))*rho*ux*uy*uy;
         case 9:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx - 1.0f/12.0f*jy + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz - 1.0f/4.0f*uy*pxx - 1.0f/2.0f*ux*pxy + (1.0f/2.0f)*uy*pxy + (1.0f/4.0f)*ux*pyy + (1.0f/2.0f)*rho*ux*ux*uy - 1.0f/2.0f*rho*ux*uy*uy;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz - static_cast<dfloat>(1.0/4.0)*uy*pxx - static_cast<dfloat>(1.0/2.0)*ux*pxy + (static_cast<dfloat>(1.0/2.0))*uy*pxy + (static_cast<dfloat>(1.0/4.0))*ux*pyy + (static_cast<dfloat>(1.0/2.0))*rho*ux*ux*uy - static_cast<dfloat>(1.0/2.0)*rho*ux*uy*uy;
         case 10:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx + (1.0f/12.0f)*jy + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxy + (1.0f/12.0f)*pyy - 1.0f/24.0f*pzz + (1.0f/4.0f)*uy*pxx + (1.0f/2.0f)*ux*pxy - 1.0f/2.0f*uy*pxy - 1.0f/4.0f*ux*pyy - 1.0f/2.0f*rho*ux*ux*uy + (1.0f/2.0f)*rho*ux*uy*uy;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxy + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/24.0)*pzz + (static_cast<dfloat>(1.0/4.0))*uy*pxx + (static_cast<dfloat>(1.0/2.0))*ux*pxy - static_cast<dfloat>(1.0/2.0)*uy*pxy - static_cast<dfloat>(1.0/4.0)*ux*pyy - static_cast<dfloat>(1.0/2.0)*rho*ux*ux*uy + (static_cast<dfloat>(1.0/2.0))*rho*ux*uy*uy;
         case 11:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx + (1.0f/12.0f)*jz + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz + (1.0f/4.0f)*uz*pxx + (1.0f/2.0f)*ux*pxz + (1.0f/2.0f)*uz*pxz + (1.0f/4.0f)*ux*pzz - 1.0f/2.0f*rho*ux*ux*uz - 1.0f/2.0f*rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx + (static_cast<dfloat>(1.0/12.0))*jz + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz + (static_cast<dfloat>(1.0/4.0))*uz*pxx + (static_cast<dfloat>(1.0/2.0))*ux*pxz + (static_cast<dfloat>(1.0/2.0))*uz*pxz + (static_cast<dfloat>(1.0/4.0))*ux*pzz - static_cast<dfloat>(1.0/2.0)*rho*ux*ux*uz - static_cast<dfloat>(1.0/2.0)*rho*ux*uz*uz;
         case 12:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx - 1.0f/12.0f*jz + (1.0f/12.0f)*pxx + (1.0f/4.0f)*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz - 1.0f/4.0f*uz*pxx - 1.0f/2.0f*ux*pxz - 1.0f/2.0f*uz*pxz - 1.0f/4.0f*ux*pzz + (1.0f/2.0f)*rho*ux*ux*uz + (1.0f/2.0f)*rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx - static_cast<dfloat>(1.0/12.0)*jz + (static_cast<dfloat>(1.0/12.0))*pxx + (static_cast<dfloat>(1.0/4.0))*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz - static_cast<dfloat>(1.0/4.0)*uz*pxx - static_cast<dfloat>(1.0/2.0)*ux*pxz - static_cast<dfloat>(1.0/2.0)*uz*pxz - static_cast<dfloat>(1.0/4.0)*ux*pzz + (static_cast<dfloat>(1.0/2.0))*rho*ux*ux*uz + (static_cast<dfloat>(1.0/2.0))*rho*ux*uz*uz;
         case 13:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jx - 1.0f/12.0f*jz + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz - 1.0f/4.0f*uz*pxx - 1.0f/2.0f*ux*pxz + (1.0f/2.0f)*uz*pxz + (1.0f/4.0f)*ux*pzz + (1.0f/2.0f)*rho*ux*ux*uz - 1.0f/2.0f*rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jx - static_cast<dfloat>(1.0/12.0)*jz + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz - static_cast<dfloat>(1.0/4.0)*uz*pxx - static_cast<dfloat>(1.0/2.0)*ux*pxz + (static_cast<dfloat>(1.0/2.0))*uz*pxz + (static_cast<dfloat>(1.0/4.0))*ux*pzz + (static_cast<dfloat>(1.0/2.0))*rho*ux*ux*uz - static_cast<dfloat>(1.0/2.0)*rho*ux*uz*uz;
         case 14:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jx + (1.0f/12.0f)*jz + (1.0f/12.0f)*pxx - 1.0f/4.0f*pxz - 1.0f/24.0f*pyy + (1.0f/12.0f)*pzz + (1.0f/4.0f)*uz*pxx + (1.0f/2.0f)*ux*pxz - 1.0f/2.0f*uz*pxz - 1.0f/4.0f*ux*pzz - 1.0f/2.0f*rho*ux*ux*uz + (1.0f/2.0f)*rho*ux*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jx + (static_cast<dfloat>(1.0/12.0))*jz + (static_cast<dfloat>(1.0/12.0))*pxx - static_cast<dfloat>(1.0/4.0)*pxz - static_cast<dfloat>(1.0/24.0)*pyy + (static_cast<dfloat>(1.0/12.0))*pzz + (static_cast<dfloat>(1.0/4.0))*uz*pxx + (static_cast<dfloat>(1.0/2.0))*ux*pxz - static_cast<dfloat>(1.0/2.0)*uz*pxz - static_cast<dfloat>(1.0/4.0)*ux*pzz - static_cast<dfloat>(1.0/2.0)*rho*ux*ux*uz + (static_cast<dfloat>(1.0/2.0))*rho*ux*uz*uz;
         case 15:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jy - 1.0f/12.0f*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy + (1.0f/4.0f)*pyz + (1.0f/12.0f)*pzz - 1.0f/4.0f*uz*pyy - 1.0f/2.0f*uy*pyz - 1.0f/2.0f*uz*pyz - 1.0f/4.0f*uy*pzz + (1.0f/2.0f)*rho*uy*uy*uz + (1.0f/2.0f)*rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jy - static_cast<dfloat>(1.0/12.0)*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy + (static_cast<dfloat>(1.0/4.0))*pyz + (static_cast<dfloat>(1.0/12.0))*pzz - static_cast<dfloat>(1.0/4.0)*uz*pyy - static_cast<dfloat>(1.0/2.0)*uy*pyz - static_cast<dfloat>(1.0/2.0)*uz*pyz - static_cast<dfloat>(1.0/4.0)*uy*pzz + (static_cast<dfloat>(1.0/2.0))*rho*uy*uy*uz + (static_cast<dfloat>(1.0/2.0))*rho*uy*uz*uz;
         case 16:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jy + (1.0f/12.0f)*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy + (1.0f/4.0f)*pyz + (1.0f/12.0f)*pzz + (1.0f/4.0f)*uz*pyy + (1.0f/2.0f)*uy*pyz + (1.0f/2.0f)*uz*pyz + (1.0f/4.0f)*uy*pzz - 1.0f/2.0f*rho*uy*uy*uz - 1.0f/2.0f*rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jy + (static_cast<dfloat>(1.0/12.0))*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy + (static_cast<dfloat>(1.0/4.0))*pyz + (static_cast<dfloat>(1.0/12.0))*pzz + (static_cast<dfloat>(1.0/4.0))*uz*pyy + (static_cast<dfloat>(1.0/2.0))*uy*pyz + (static_cast<dfloat>(1.0/2.0))*uz*pyz + (static_cast<dfloat>(1.0/4.0))*uy*pzz - static_cast<dfloat>(1.0/2.0)*rho*uy*uy*uz - static_cast<dfloat>(1.0/2.0)*rho*uy*uz*uz;
         case 17:
-            return (1.0f/36.0f)*drho - 1.0f/12.0f*jy + (1.0f/12.0f)*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy - 1.0f/4.0f*pyz + (1.0f/12.0f)*pzz + (1.0f/4.0f)*uz*pyy + (1.0f/2.0f)*uy*pyz - 1.0f/2.0f*uz*pyz - 1.0f/4.0f*uy*pzz - 1.0f/2.0f*rho*uy*uy*uz + (1.0f/2.0f)*rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho - static_cast<dfloat>(1.0/12.0)*jy + (static_cast<dfloat>(1.0/12.0))*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/4.0)*pyz + (static_cast<dfloat>(1.0/12.0))*pzz + (static_cast<dfloat>(1.0/4.0))*uz*pyy + (static_cast<dfloat>(1.0/2.0))*uy*pyz - static_cast<dfloat>(1.0/2.0)*uz*pyz - static_cast<dfloat>(1.0/4.0)*uy*pzz - static_cast<dfloat>(1.0/2.0)*rho*uy*uy*uz + (static_cast<dfloat>(1.0/2.0))*rho*uy*uz*uz;
         case 18:
-            return (1.0f/36.0f)*drho + (1.0f/12.0f)*jy - 1.0f/12.0f*jz - 1.0f/24.0f*pxx + (1.0f/12.0f)*pyy - 1.0f/4.0f*pyz + (1.0f/12.0f)*pzz - 1.0f/4.0f*uz*pyy - 1.0f/2.0f*uy*pyz + (1.0f/2.0f)*uz*pyz + (1.0f/4.0f)*uy*pzz + (1.0f/2.0f)*rho*uy*uy*uz - 1.0f/2.0f*rho*uy*uz*uz;
+            return (static_cast<dfloat>(1.0/36.0))*drho + (static_cast<dfloat>(1.0/12.0))*jy - static_cast<dfloat>(1.0/12.0)*jz - static_cast<dfloat>(1.0/24.0)*pxx + (static_cast<dfloat>(1.0/12.0))*pyy - static_cast<dfloat>(1.0/4.0)*pyz + (static_cast<dfloat>(1.0/12.0))*pzz - static_cast<dfloat>(1.0/4.0)*uz*pyy - static_cast<dfloat>(1.0/2.0)*uy*pyz + (static_cast<dfloat>(1.0/2.0))*uz*pyz + (static_cast<dfloat>(1.0/4.0))*uy*pzz + (static_cast<dfloat>(1.0/2.0))*rho*uy*uy*uz - static_cast<dfloat>(1.0/2.0)*rho*uy*uz*uz;
     }
     return 0;
 }

@@ -9,7 +9,7 @@
 #include "core/lbm.hpp"
 #include "core/output.hpp"
 
-#include "problems/shearLayer.hpp"
+#include "problems/homogeneousTurbulence.hpp"
 
 // void reportDevices()
 // {
@@ -47,7 +47,7 @@ static_assert(BLOCK_VOL <= 1024);
 
 int main()
 {
-    cuda_CHECK(cudaSetDevice(1));
+    cuda_CHECK(cudaSetDevice(0));
 
     constexpr size_t numberOfNodes = static_cast<size_t>(NX) * NY * NZ;
     constexpr size_t numberOfElements = numberOfNodes * NUMBER_OF_MOMENTS;
@@ -67,6 +67,8 @@ int main()
     cuda_CHECK(cudaMalloc(&depsPartial, RED_BLOCKS * sizeof(double)));
 
 
+    cuda_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, KERNEL_SMEM));
+
     initialize(momentsA, grid, block);
 
     cuda_CHECK(cudaGetLastError());
@@ -75,6 +77,7 @@ int main()
     std::ofstream file("statistics_lbm.dat");
     file << "#t\tk\teps\n";
     const auto t0 = std::chrono::steady_clock::now();
+    auto tLast = t0;
 
     int reportInterval = N_STEPS / 100 ;
 
@@ -93,12 +96,12 @@ int main()
 
     for (int t = 1; t <= N_STEPS+1; ++t)
     {
-        kernel<<<grid, block>>>(momentsA, momentsB, NX, NY, NZ, OMEGA_EQ, OMEGA_NEQ);
+        kernel<<<dim3(grid.x, grid.y, (NZ + Z_CHUNK - 1) / Z_CHUNK), block, KERNEL_SMEM>>>(momentsA, momentsB, NX, NY, NZ, OMEGA_EQ, OMEGA_NEQ);
         cuda_CHECK(cudaGetLastError());
         std::swap(momentsA, momentsB);
         boundary(momentsA);
 
-        if (t % 500 == 0)
+        if (t % 100000 == 0)
         {
             reduceStatistics<<<RED_BLOCKS, RED_THREADS>>>(momentsA, dkPartial, depsPartial, numberOfNodes, TAU);
             cuda_CHECK(cudaGetLastError());
@@ -120,7 +123,10 @@ int main()
         {
             cuda_CHECK(cudaDeviceSynchronize());
             
-            const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            const auto now = std::chrono::steady_clock::now();
+            const double elapsed = std::chrono::duration<double>(now - t0).count();
+            const double mlups = static_cast<double>(numberOfNodes) * reportInterval / (std::chrono::duration<double>(now - tLast).count() * 1.0e6);
+            tLast = now;
             const double eta = elapsed * (N_STEPS - t) / t;
             const int h_el = static_cast<int>(elapsed) / 3600;
             const int m_el = (static_cast<int>(elapsed) % 3600) / 60;
@@ -132,8 +138,9 @@ int main()
                     << std::setfill('0') << std::setw(2) << m_el << "min"
                     << "\tETA: " << h_eta << "h"
                     << std::setw(2) << m_eta << "min"
-                    << std::setfill(' ') << std::defaultfloat
-                    << "   \r" << std::flush;        
+                    << std::setfill(' ')
+                    << "\tMLUPS: " << std::setprecision(1) << mlups
+                    << std::defaultfloat << std::endl;
             }
     }
 

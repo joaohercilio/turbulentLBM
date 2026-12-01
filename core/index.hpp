@@ -4,6 +4,12 @@
 #include "definitions.hpp"
 
 
+__device__ __forceinline__ int sharedIdx(const int k, const int y, const int x)
+{
+    return (k * HY + y) * HX + x;
+}
+
+
 __device__ __forceinline__ size_t nodeIdxGlobal(int x, int y, int z, const int NX, const int NY, const int NZ)
 {
     const int bx = x / BLOCK_SIZE_X, tx = x % BLOCK_SIZE_X;

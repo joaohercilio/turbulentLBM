@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 #include <cmath>
-#include <numbers>
 #include <type_traits>
 #include <hdf5.h>
 
@@ -64,7 +63,7 @@ constexpr double TAU_0 {0.51};
 constexpr double TE_0 {60};
 
 constexpr dfloat TAU {static_cast<dfloat>(0.5 + U_SCALE * (TAU_0 - 0.5))};
-constexpr double TE {TE_0 * NX / (2 * std::numbers::pi) / U_SCALE};
+constexpr double TE {TE_0 * NX / (2 * PI) / U_SCALE};
 const double DT_OUT {40 * TE / 199};
 const int N_STEPS {static_cast<int>(std::ceil(5 * TE))};
 

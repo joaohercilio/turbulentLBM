@@ -64,12 +64,13 @@ for i in range(Q):
 
 
 def code(e):
-    s = cxxcode(e, standard="c++17").replace(".0", ".0f")
+    s = cxxcode(e, standard="c++17")
+    s = re.sub(r"(\d+\.\d*)/(\d+\.\d*)", r"static_cast<dfloat>(\1/\2)", s)
     return re.sub(r"std::pow\(([^()]+), 2\)", r"((\1)*(\1))", s)
 
 
 print("const dfloat rho = drho + RHO_0;")
-print("const dfloat invRho = 1.0f / rho;")
+print("const dfloat invRho = 1 / rho;")
 print("const dfloat ux = jx * invRho;")
 print("const dfloat uy = jy * invRho;")
 print("const dfloat uz = jz * invRho;")
