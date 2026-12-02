@@ -11,13 +11,15 @@ N = 64
 TAU = 0.51
 ETA = 1.1
 
-K_FORCE = 2.5
+K_FORCE = 2*np.sqrt(2)
 
-T_SPINUP = 10
+T_SPINUP = 15
 T_SPACE = 5
-N_REAL = 8
+N_REAL = 5
 
-CFL = 0.6
+CFL = 0.4
+
+TL = 0
 
 # =========================== CALCULATED VARIABLES
 
@@ -29,7 +31,10 @@ L = 2*np.pi / K_FORCE
 
 TE = (L**2 / eps)**(1/3)
 
-print(f"nu={nu:.6e} eps={eps:.4e} tau={TAU}", flush=True)
+os.makedirs("initial", exist_ok=True)
+
+table = open("initial/snapshots.dat", "w")
+table.write("realization ReL eta/delta TE L11 Ma\n")
 
 
 # =========================== FOURIER SPACE DEFINITIONS
@@ -50,16 +55,25 @@ inv_k2 = cp.where(k2 != 0, 1/k2, 0)
 dealias = (cp.abs(k[0]) < N//3) & (cp.abs(k[1]) < N//3) & (cp.abs(k[2]) < N//3)
 
 w = cp.where((kz == 0) | (kz == N//2), 1.0, 2.0)[None, None, :]
-k2_forced = cp.where(k2 < K_FORCE**2, k2, 0.0)
+forced = (k2 > 0) & (k2 <= K_FORCE**2)
+
+lin = -nu*k2
+
+rng = cp.random.default_rng()
+
+NF = float(cp.sum(w*forced))
+eps_star = eps/(2*NF)
+
+b_hat = cp.zeros((3, N, N, N//2 + 1), dtype=cp.complex128)
 
 
 # ============================== INITIAL VELOCITY FIELD
 
 
 def initial_velocity():
-    rng = cp.random.default_rng()
     u_hat = cp.stack([fwd(rng.standard_normal((N, N, N)))*cp.exp(-k2/K_FORCE**2) for _ in range(3)])
     project(u_hat)
+    u_hat[:, 0, 0, 0] = 0
     urms_desired = (eps*L)**(1/3)
     urms_actual  = np.sqrt(2*float(cp.sum(energy(u_hat)))/3)
     u_hat *= urms_desired/urms_actual
@@ -125,8 +139,25 @@ def energy(u_hat):
     return modal_energy(u_hat[0], u_hat[1], u_hat[2], w)
 
 
+def noise():
+    e = N**1.5*cp.stack([fwd(rng.standard_normal((N, N, N))) for _ in range(3)])
+    e *= forced
+    return e
+
+
+def forcing(dt):
+    tl = max(TL, dt)
+    b_hat[...] = (1 - dt/tl)*b_hat + (2*eps_star*dt/tl**2)**0.5*noise()
+    f = b_hat.copy()
+    project(f)
+    return f
+
+
 # ========================================= SAVE INITIAL CONDITION
-def save(name, u_hat):
+
+
+def save(real, u_hat):
+    name = f"initial/initial_{real}.vtkhdf"
     e = energy(u_hat)
     K, Om, Lk = float(cp.sum(e)), float(cp.sum(e*k2)), float(cp.sum(e*cp.sqrt(inv_k2)))
     urms = np.sqrt(2*K/3)
@@ -151,7 +182,7 @@ def save(name, u_hat):
         for i in range(3):
             for j in range(3):
                 ph -= k[i]*k[j]*fwd(u[i]*u[j])
-        del u
+        del u, ui
         put("drho", 3*bwd(ph*inv_k2))
         del ph
         for c, (i, j) in {"sxx": (0, 0), "syy": (1, 1), "szz": (2, 2), "sxy": (0, 1), "sxz": (0, 2), "syz": (1, 2)}.items():
@@ -162,10 +193,12 @@ def save(name, u_hat):
     eta_delta = eta/delta
     te = L11/urms
     Ma_max = np.sqrt(3)*umax
-    print(f"SNAPSHOT {name} ReL={ReL:.1f} eta/delta={eta_delta:.3f} L11={L11:.3f} te={te:.2f} Ma_max={Ma_max:.4f}", flush=True)
+    table.write(f"{real} {ReL:.1f} {eta_delta:.3f} {te:.2f} {L11:.3f} {Ma_max:.4f}\n")
+    table.flush()
 
 
 # ============================= MAIN LOOP
+
 
 u_hat = initial_velocity()
 residual = cp.zeros_like(u_hat)
@@ -177,28 +210,27 @@ RK = tuple(zip((0.0, -5/9, -153/128), (1/3, 15/16, 8/15)))
 
 t0 = time.time()
 
-os.makedirs("initial", exist_ok=True)
-
 
 while i < N_REAL:
 
     if step % 5 == 0:
         umax = float(cp.abs(bwd(u_hat)).max())
         dt = min(CFL*delta/umax, 1/(3*nu*(N/3)**2))
-        nu_f = eps/(2*float(cp.sum(energy(u_hat)*k2_forced)))
-        lin = nu_f*k2_forced - nu*k2
 
     dt_step = min(dt, t_save[i] - t)
+    a_F = forcing(dt_step)
     for a, b in RK:
         nl_hat = nonlinear(u_hat)
+        nl_hat += a_F
         rk_update(nl_hat, lin, a, b, dt_step, residual, u_hat)
     t += dt_step
     step += 1
 
     if step % 1000 == 0:
-        eta_wall = (time.time() - t0)*(t_save[-1] - t)/t
-        print(f"step={step} t/te={t/TE:.2f} nu_f/nu={nu_f/nu:.2f} dt={dt:.3e} ETA={datetime.timedelta(seconds=int(eta_wall))}", flush=True)
+        eps_inst = 2*nu*float(cp.sum(energy(u_hat)*k2))
+        eta_wall = datetime.timedelta(seconds=int((time.time() - t0)*(t_save[-1] - t)/t))
+        print(f"step={step} t/te={t/TE:.2f} eps/eps_T={eps_inst/eps:.3f} dt={dt:.3e} ETA={eta_wall}", flush=True)
 
     if t >= t_save[i] - 1e-12:
-        save(f"initial/initial_{i}.vtkhdf", u_hat)
+        save(i, u_hat)
         i += 1

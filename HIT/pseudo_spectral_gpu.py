@@ -1,21 +1,28 @@
-import sys
+import datetime
+import os
+import time
 import numpy as np
 import cupy as cp
 import h5py
+import pandas as pd
 
 
 # ====================================================== SIMULATION PARAMETERS
 
+
 N = 64
 TAU = 0.51
-TE = 60.0
+CFL = 0.4
 
-CFL = 0.6
+N_REAL = 5
+
 
 # ====================================================== CALCULATED VARIABLES
 
+
 delta = 2*np.pi/N
 nu = (TAU - 0.5)/3*delta
+
 
 # ====================================================== FOURIER SPACE DEFINITIONS
 
@@ -38,6 +45,7 @@ w = cp.where((kz == 0) | (kz == N//2), 1.0, 2.0)[None, None, :]
 
 lin = -nu*k2
 
+
 # ====================================================== STATISTICS DEFINITIONS
 
 
@@ -53,6 +61,7 @@ HEADER = ("t t_te K eps urms lambda ReL eta L11 te eta_delta "
           "F100 F010 F001 F110 F111 "
           "I100 I010 I001 I110 I111")
 
+
 # ========================================================= INITIAL VELOCITY FIELD
 
 
@@ -62,6 +71,7 @@ def initial_velocity(name):
     u_hat = cp.stack([fwd(ui) for ui in u])
     return u_hat
 
+
 # ========================================================= KERNELS
 
 
@@ -70,6 +80,7 @@ cross = cp.ElementwiseKernel(
     "T z",                    # out
     "z = a*b - c*d",
     "cross")
+
 
 projection = cp.ElementwiseKernel(
     "float64 kx, float64 ky, float64 kz, float64 inv_k2, bool mask",
@@ -83,16 +94,19 @@ projection = cp.ElementwiseKernel(
     """,
     "projection")
 
+
 rk_update = cp.ElementwiseKernel(
     "complex128 nl_hat, float64 lin, float64 a, float64 b, float64 dt",
     "complex128 residual, complex128 u_hat",
     "residual = a*residual + dt*(nl_hat + lin*u_hat);      u_hat += b*residual",
     "rk_update")
 
+
 modal_energy = cp.ElementwiseKernel(
     "complex128 ax, complex128 ay, complex128 az, float64 w", "float64 e",
     "e = 0.5*w*(norm(ax) + norm(ay) + norm(az))",
     "modal_energy")
+
 
 modal_transfer = cp.ElementwiseKernel(
     "complex128 ax, complex128 ay, complex128 az, complex128 nx, complex128 ny, complex128 nz, float64 w",
@@ -140,7 +154,7 @@ def shell_sum(a):
     return cp.bincount(shell, weights=a.ravel())[:len(kc)].get() # .get() copies from gpu to cpu
 
 
-def record(t, u_hat):
+def record(t, TE, u_hat):
 
     E    = shell_sum(energy(u_hat, w))
     K    = E.sum()
@@ -149,7 +163,7 @@ def record(t, u_hat):
     urms = np.sqrt(2*K/3)
     lamb = np.sqrt(15*urms**2/(2*Om))
     eta  = (nu**3/(eps))**0.25
-    L11  = 3*np.pi/4*np.sum(E[1:]/kc[1:])/K
+    L11  = 3*np.pi/4*np.sum(E[1:]/kc[1:])/E.sum()
     Pi   = -np.cumsum(shell_sum(transfer(u_hat, nonlinear(u_hat), w)))
 
     S, F, Ir, D_LL = [], [], [], []
@@ -191,49 +205,60 @@ def record(t, u_hat):
 
     row = [t, t/TE, K, eps, urms, lamb, urms*lamb/nu, eta, L11, L11/urms, eta/delta] + S + F + Ir
 
-    print(f"t/te={t/TE:5.2f} ReL={urms*lamb/nu:6.1f} Ir={np.mean(Ir):.3f}", flush=True)
     return row, E, Pi, D_LL
 
 
 # ======================================================== MAIN LOOP
 
-u_hat = initial_velocity("initial/initial_0.vtkhdf")
-residual = cp.zeros_like(u_hat)
+os.makedirs("spectral", exist_ok=True)
 
-out = open("statistics.dat", "w")
-out.write("# " + HEADER + "\n")
-spectra = dict(t=[], E=[], Pi=[], DLL=[])
+te_log = pd.read_csv("initial/snapshots.dat", sep=r"\s+")["TE"]
 
-t_out = np.linspace(0, 10*TE, 200)
-t_out = t_out[t_out <= 5*TE + 1e-9]
-t, step, i = 0.0, 0, 0
+for j in range(N_REAL):
 
-RK = tuple(zip((0.0, -5/9, -153/128), (1/3, 15/16, 8/15)))
+    u_hat = initial_velocity(f"initial/initial_{j}.vtkhdf")
+    TE = te_log[j]
+    residual = cp.zeros_like(u_hat)
 
-residual = cp.zeros_like(u_hat)
+    out = open(f"spectral/statistics_{j}.dat", "w")
+    out.write("# " + HEADER + "\n")
+    spectra = dict(t=[], E=[], Pi=[], DLL=[])
 
-while True:
+    t_out = TE*np.linspace(0, 5, 101)
 
-    if t >= t_out[i] - 1e-12:
-        row, E, Pi, D_LL = record(t, u_hat)
+    t, step = 0.0, 0
+    t0 = time.time()
+
+    RK = tuple(zip((0.0, -5/9, -153/128), (1/3, 15/16, 8/15)))
+
+    for i in range(len(t_out)):
+
+        while t < t_out[i] - 1e-12:
+
+            if step % 5 == 0:
+                umax = float(cp.abs(bwd(u_hat)).max())
+                dt = min(CFL*delta/umax, 1/(3*nu*(N/3)**2))
+
+            dt_step = min(dt, t_out[i] - t)
+            for a, b in RK:
+                nl_hat = nonlinear(u_hat)
+                rk_update(nl_hat, lin, a, b, dt_step, residual, u_hat)
+            t += dt_step
+            step += 1
+
+        row, E, Pi, D_LL = record(t, TE, u_hat)
         out.write(" ".join(f"{x:.10e}" for x in row) + "\n")
         out.flush()
         for key, x in zip(spectra, (t, E, Pi, D_LL)):
             spectra[key].append(x)
-        i += 1
-        if i == len(t_out):
-            break
 
-    if step % 5 == 0:
-        umax = float(cp.abs(bwd(u_hat)).max())
-        dt = min(CFL*delta/umax, 1/(3*nu*(N/3)**2))
+        eta_wall = datetime.timedelta(seconds=int((time.time() - t0)*(len(t_out) - 1 - i)/max(i, 1)))
+        print(f"real={j} t/te={t/TE:.2f}  ETA={eta_wall}", flush=True)
 
-    dt_step = min(dt, t_out[i] - t)
-    for a, b in RK:
-        nl_hat = nonlinear(u_hat)
-        rk_update(nl_hat, lin, a, b, dt_step, residual, u_hat)
-    t += dt_step
-    step += 1
+    out.close()
+    np.savez(f"spectral/spectrum_{j}.npz", t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu, **{key: np.array(v) for key, v in spectra.items()})
 
-
-np.savez("spectrum.npz", t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu,**{key: np.array(v) for key, v in spectra.items()})
+cp.cuda.Device().synchronize()
+del u_hat, residual, nl_hat
+cp.get_default_memory_pool().free_all_blocks()
+cp.get_default_pinned_memory_pool().free_all_blocks()
