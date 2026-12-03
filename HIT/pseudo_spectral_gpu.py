@@ -6,15 +6,17 @@ import cupy as cp
 import h5py
 import pandas as pd
 
+cp.cuda.Device(1).use()
+
 
 # ====================================================== SIMULATION PARAMETERS
 
 
-N = 64
+N = 512
 TAU = 0.51
 CFL = 0.4
 
-N_REAL = 5
+N_REAL = 8
 
 
 # ====================================================== CALCULATED VARIABLES
@@ -49,7 +51,7 @@ lin = -nu*k2
 # ====================================================== STATISTICS DEFINITIONS
 
 
-shell = cp.rint(cp.sqrt(k2)).astype(cp.int64).ravel()
+shell = cp.rint(cp.sqrt(k2)).astype(cp.int32).ravel()
 kc = np.arange(N//2 + 1)
 r_sep = np.arange(0, N//2 + 1, 2)*delta
 
@@ -216,6 +218,7 @@ te_log = pd.read_csv("initial/snapshots.dat", sep=r"\s+")["TE"]
 
 for j in range(N_REAL):
 
+    u_hat = residual = None    # free previous realization before loading the next
     u_hat = initial_velocity(f"initial/initial_{j}.vtkhdf")
     TE = te_log[j]
     residual = cp.zeros_like(u_hat)
@@ -243,6 +246,7 @@ for j in range(N_REAL):
             for a, b in RK:
                 nl_hat = nonlinear(u_hat)
                 rk_update(nl_hat, lin, a, b, dt_step, residual, u_hat)
+                del nl_hat
             t += dt_step
             step += 1
 
@@ -259,6 +263,6 @@ for j in range(N_REAL):
     np.savez(f"spectral/spectrum_{j}.npz", t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu, **{key: np.array(v) for key, v in spectra.items()})
 
 cp.cuda.Device().synchronize()
-del u_hat, residual, nl_hat
+del u_hat, residual
 cp.get_default_memory_pool().free_all_blocks()
 cp.get_default_pinned_memory_pool().free_all_blocks()

@@ -5,9 +5,11 @@ import numpy as np
 import cupy as cp
 import h5py
 
+cp.cuda.Device(1).use()
+
 # =========================== SIMULATION PARAMETERS
 
-N = 64
+N = 512
 TAU = 0.51
 ETA = 1.1
 
@@ -15,9 +17,9 @@ K_FORCE = 2*np.sqrt(2)
 
 T_SPINUP = 15
 T_SPACE = 5
-N_REAL = 5
+N_REAL = 8
 
-CFL = 0.4
+CFL = 0.6   
 
 TL = 0
 
@@ -56,6 +58,8 @@ dealias = (cp.abs(k[0]) < N//3) & (cp.abs(k[1]) < N//3) & (cp.abs(k[2]) < N//3)
 
 w = cp.where((kz == 0) | (kz == N//2), 1.0, 2.0)[None, None, :]
 forced = (k2 > 0) & (k2 <= K_FORCE**2)
+fidx = cp.nonzero(forced)    # forcing lives only on these few modes
+kF = [cp.broadcast_to(x, k2.shape)[fidx] for x in k]
 
 lin = -nu*k2
 
@@ -64,7 +68,7 @@ rng = cp.random.default_rng()
 NF = float(cp.sum(w*forced))
 eps_star = eps/(2*NF)
 
-b_hat = cp.zeros((3, N, N, N//2 + 1), dtype=cp.complex128)
+b_hat = cp.zeros((3, fidx[0].size), dtype=cp.complex128)
 
 
 # ============================== INITIAL VELOCITY FIELD
@@ -140,16 +144,14 @@ def energy(u_hat):
 
 
 def noise():
-    e = N**1.5*cp.stack([fwd(rng.standard_normal((N, N, N))) for _ in range(3)])
-    e *= forced
-    return e
+    return N**1.5*cp.stack([fwd(rng.standard_normal((N, N, N)))[fidx] for _ in range(3)])
 
 
 def forcing(dt):
     tl = max(TL, dt)
     b_hat[...] = (1 - dt/tl)*b_hat + (2*eps_star*dt/tl**2)**0.5*noise()
     f = b_hat.copy()
-    project(f)
+    projection(kF[0], kF[1], kF[2], inv_k2[fidx], dealias[fidx], f[0], f[1], f[2])
     return f
 
 
@@ -221,8 +223,9 @@ while i < N_REAL:
     a_F = forcing(dt_step)
     for a, b in RK:
         nl_hat = nonlinear(u_hat)
-        nl_hat += a_F
+        nl_hat[:, fidx[0], fidx[1], fidx[2]] += a_F
         rk_update(nl_hat, lin, a, b, dt_step, residual, u_hat)
+        del nl_hat
     t += dt_step
     step += 1
 
