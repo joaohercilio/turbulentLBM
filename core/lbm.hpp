@@ -7,26 +7,6 @@
 #include "../lattice/lattice.hpp"
 
 
-static __device__ void initMoments(dfloat* m, dfloat drho, dfloat ux, dfloat uy, dfloat uz,
-                            dfloat sxx, dfloat sxy, dfloat sxz, dfloat syy, dfloat syz, dfloat szz,
-                            const int NX, const int NY, const int NZ, const dfloat TAU)
-{
-    const dfloat rho = RHO_0 + drho;
-    m[momIdxGlobal(DRHO, NX, NY, NZ)] = drho;
-    m[momIdxGlobal(JX, NX, NY, NZ)]  = rho * ux;
-    m[momIdxGlobal(JY, NX, NY, NZ)]  = rho * uy;
-    m[momIdxGlobal(JZ, NX, NY, NZ)]  = rho * uz;
-
-    const dfloat viscous = (RHO_0 + drho) * 2 / as2 * (1 - TAU);
-
-    m[momIdxGlobal(PXX, NX, NY, NZ)] = rho * ux * ux + viscous * sxx;
-    m[momIdxGlobal(PXY, NX, NY, NZ)] = rho * ux * uy + viscous * sxy;
-    m[momIdxGlobal(PXZ, NX, NY, NZ)] = rho * ux * uz + viscous * sxz;
-    m[momIdxGlobal(PYY, NX, NY, NZ)] = rho * uy * uy + viscous * syy;
-    m[momIdxGlobal(PYZ, NX, NY, NZ)] = rho * uy * uz + viscous * syz;
-    m[momIdxGlobal(PZZ, NX, NY, NZ)] = rho * uz * uz + viscous * szz;
-}
-
 
 static __device__ __forceinline__ void loadPlane
     (const dfloat* momentsA, dfloat* m, dfloat* mh,
@@ -95,7 +75,6 @@ static __global__ void kernel
     const int NX, const int NY, const int NZ,
     const dfloat OMEGA_EQ, const dfloat OMEGA_NEQ)
 {
-    constexpr int HALO_VOL {2 * HX + 2 * BLOCK_SIZE_Y};
     static_assert(HALO_VOL <= BLOCK_VOL);
 
     extern __shared__ dfloat s[];

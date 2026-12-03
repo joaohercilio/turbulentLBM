@@ -1,11 +1,12 @@
 #pragma once
 
-
-
-
 #include "../core/definitions.hpp"
-#include "../core/lbm.hpp"
+#include "../core/input.hpp"
 #include "../core/output.hpp"
+
+
+// ==================================================== Problem definitions and methods
+
 
 constexpr int NX {512};
 constexpr int NY {512};
@@ -42,26 +43,21 @@ static __global__ void setInitialConditions (dfloat* moments, int NX, int NY, in
     initMoments(moments, drho, ux, uy, 0, sxx, 0, sxz, syy, syz, 0, NX, NY, NZ, TAU);
 }
 
-inline void initialize(dfloat* moments, dim3 grid, dim3 block)
+
+// ==================================================== Methods called in main
+
+
+inline void initialize(dfloat* moments, dfloat*, dim3 grid, dim3 block)
 {
+    createOutputFile(NX, NY, NZ);
     setInitialConditions<<<grid, block>>>(moments, NX, NY, NZ, TAU);
 }
 
 inline void boundary(dfloat*) {}
 
-inline void output(const dfloat* moments, int iout, double t)
+inline void output(const dfloat* moments, dfloat* scratch, double t)
 {
-    writeFields(moments, iout, t, NX, NY, NZ, 1);
+    writeFields(moments, scratch, t, NX, NY, NZ);
 }
 
 
-
-/*
-    TAYLOR GREEN VORTEX DECAY
-    RE = 1600
-    L     = N / (2 * pi)
-    u0    = 1 / L
-    nu    = 1 / RE
-    tau = 0.5 + 3*nu
-    N_STEPS = round(T/h**2)
-*/
