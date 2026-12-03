@@ -78,6 +78,13 @@ static __device__ __forceinline__ void reconstructToShared
 }
 
 
+static __device__ __forceinline__ void addTerm(dfloat& sum, const int c, const dfloat f)
+{
+    if      (c ==  1) sum += f;
+    else if (c == -1) sum -= f;
+}
+
+
 constexpr int KERNEL_SMEM {static_cast<int>(sizeof(dfloat)) * NUMBER_OF_VELOCITIES * HY * HX};
 
 // Each block is responsible for a "bigger block" with dimensions (BX, BY, Z_CHUNCK), but operates
@@ -173,16 +180,20 @@ static __global__ void kernel
                 const dfloat fk = f0[k];
 
                 drho += fk;
-                jx   += fk  *  cx[k];
-                jy   += fk  *  cy[k];
-                jz   += fk  *  cz[k];
-                pxx  += fk  * (cx[k] * cx[k] - static_cast<dfloat>(1.0/3.0));
-                pxy  += fk  *  cx[k] * cy[k];
-                pxz  += fk  *  cx[k] * cz[k];
-                pyy  += fk  * (cy[k] * cy[k] - static_cast<dfloat>(1.0/3.0));
-                pyz  += fk  *  cy[k] * cz[k];
-                pzz  += fk  * (cz[k] * cz[k] - static_cast<dfloat>(1.0/3.0));
+                addTerm(jx,  cx[k],         fk);    // jx  += fk *  cx[k];
+                addTerm(jy,  cy[k],         fk);    // jy  += fk *  cy[k];
+                addTerm(jz,  cz[k],         fk);    // jz  += fk *  cz[k];
+                addTerm(pxx, cx[k] * cx[k], fk);    // pxx += fk * (cx[k] * cx[k] - 1/3);  
+                addTerm(pxy, cx[k] * cy[k], fk);    // pxy += fk *  cx[k] * cy[k];
+                addTerm(pxz, cx[k] * cz[k], fk);    // pxz += fk *  cx[k] * cz[k];
+                addTerm(pyy, cy[k] * cy[k], fk);    // pyy += fk * (cy[k] * cy[k] - 1/3); 
+                addTerm(pyz, cy[k] * cz[k], fk);    // pyz += fk *  cy[k] * cz[k];
+                addTerm(pzz, cz[k] * cz[k], fk);    // pzz += fk * (cz[k] * cz[k] - 1/3); 
             }
+
+            pxx -= drho * static_cast<dfloat>(1.0/3.0);    // sum(-fk/3) = -drho/3
+            pyy -= drho * static_cast<dfloat>(1.0/3.0);
+            pzz -= drho * static_cast<dfloat>(1.0/3.0);
 
             const dfloat rho = drho + RHO_0;
             const dfloat invRho = 1 / rho;

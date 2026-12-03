@@ -9,7 +9,7 @@
 #include "core/lbm.hpp"
 #include "core/output.hpp"
 
-#include "problems/homogeneousTurbulence.hpp"
+#include "problems/taylorGreenVortex.hpp"
 
 // void reportDevices()
 // {
@@ -47,7 +47,7 @@ static_assert(BLOCK_VOL <= 1024);
 
 int main()
 {
-    cuda_CHECK(cudaSetDevice(0));
+    cuda_CHECK(cudaSetDevice(1));
 
     constexpr size_t numberOfNodes = static_cast<size_t>(NX) * NY * NZ;
     constexpr size_t numberOfElements = numberOfNodes * NUMBER_OF_MOMENTS;

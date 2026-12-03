@@ -14,10 +14,10 @@ constexpr dfloat RHO_0 {1};
 constexpr dfloat as2 {3};
 
 constexpr int BLOCK_SIZE_X {64};
-constexpr int BLOCK_SIZE_Y {4};
+constexpr int BLOCK_SIZE_Y {sizeof(dfloat) == 4 ? 8 : 4}; // 64x8 is fastest in float; in double it would need 142 KB of shared memory (RTX 4090 max: 99 KB)
 constexpr int BLOCK_SIZE_Z {1}; // <- THIS VALUE IS MANDATORY
 constexpr int BLOCK_VOL {BLOCK_SIZE_X * BLOCK_SIZE_Y * BLOCK_SIZE_Z};
-constexpr int Z_CHUNK {64};
+constexpr int Z_CHUNK {128};
 
 constexpr int HX = BLOCK_SIZE_X + 2;
 constexpr int HY = BLOCK_SIZE_Y + 2;
