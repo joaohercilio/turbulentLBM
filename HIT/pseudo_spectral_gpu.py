@@ -1,12 +1,11 @@
 import datetime
 import os
+import sys
 import time
 import numpy as np
 import cupy as cp
 import h5py
 import pandas as pd
-
-cp.cuda.Device(1).use()
 
 
 # ====================================================== SIMULATION PARAMETERS
@@ -16,7 +15,7 @@ N = 512
 TAU = 0.51
 CFL = 0.4
 
-N_REAL = 8
+REALIZATIONS = [int(r) for r in sys.argv[1:]] or list(range(8))
 
 
 # ====================================================== CALCULATED VARIABLES
@@ -46,6 +45,8 @@ dealias = (cp.abs(k[0]) < N//3) & (cp.abs(k[1]) < N//3) & (cp.abs(k[2]) < N//3)
 w = cp.where((kz == 0) | (kz == N//2), 1.0, 2.0)[None, None, :]
 
 lin = -nu*k2
+
+FLOP_STEP = 27*2.5*N**3*np.log2(N**3)   # 9 FFTs per RK stage, 3 stages
 
 
 # ====================================================== STATISTICS DEFINITIONS
@@ -110,13 +111,6 @@ modal_energy = cp.ElementwiseKernel(
     "modal_energy")
 
 
-modal_transfer = cp.ElementwiseKernel(
-    "complex128 ax, complex128 ay, complex128 az, complex128 nx, complex128 ny, complex128 nz, float64 w",
-    "float64 t",
-    "t = w*(real(conj(ax)*nx) + real(conj(ay)*ny) + real(conj(az)*nz))",
-    "modal_transfer")
-
-
 def project(a):
     projection(k[0], k[1], k[2], inv_k2, dealias, a[0], a[1], a[2])
 
@@ -145,10 +139,6 @@ def energy(u_hat, w):
     return modal_energy(u_hat[0], u_hat[1], u_hat[2], w)
 
 
-def transfer(u_hat, nl_hat, w):
-    return modal_transfer(u_hat[0], u_hat[1], u_hat[2], nl_hat[0], nl_hat[1], nl_hat[2], w)
-
-
 # ========================================================= STATISTICS
 
 
@@ -166,7 +156,6 @@ def record(t, TE, u_hat):
     lamb = np.sqrt(15*urms**2/(2*Om))
     eta  = (nu**3/(eps))**0.25
     L11  = 3*np.pi/4*np.sum(E[1:]/kc[1:])/E.sum()
-    Pi   = -np.cumsum(shell_sum(transfer(u_hat, nonlinear(u_hat), w)))
 
     S, F, Ir, D_LL = [], [], [], []
 
@@ -207,7 +196,7 @@ def record(t, TE, u_hat):
 
     row = [t, t/TE, K, eps, urms, lamb, urms*lamb/nu, eta, L11, L11/urms, eta/delta] + S + F + Ir
 
-    return row, E, Pi, D_LL
+    return row, E, D_LL
 
 
 # ======================================================== MAIN LOOP
@@ -216,7 +205,7 @@ os.makedirs("spectral", exist_ok=True)
 
 te_log = pd.read_csv("initial/snapshots.dat", sep=r"\s+")["TE"]
 
-for j in range(N_REAL):
+for j in REALIZATIONS:
 
     u_hat = residual = None    # free previous realization before loading the next
     u_hat = initial_velocity(f"initial/initial_{j}.vtkhdf")
@@ -225,12 +214,13 @@ for j in range(N_REAL):
 
     out = open(f"spectral/statistics_{j}.dat", "w")
     out.write("# " + HEADER + "\n")
-    spectra = dict(t=[], E=[], Pi=[], DLL=[])
+    spectra = dict(t=[], E=[], DLL=[])
 
     t_out = TE*np.linspace(0, 5, 101)
 
     t, step = 0.0, 0
-    t0 = time.time()
+    t0 = t_last = time.time()
+    step_last = 0
 
     RK = tuple(zip((0.0, -5/9, -153/128), (1/3, 15/16, 8/15)))
 
@@ -250,14 +240,17 @@ for j in range(N_REAL):
             t += dt_step
             step += 1
 
-        row, E, Pi, D_LL = record(t, TE, u_hat)
+        row, E, D_LL = record(t, TE, u_hat)
         out.write(" ".join(f"{x:.10e}" for x in row) + "\n")
         out.flush()
-        for key, x in zip(spectra, (t, E, Pi, D_LL)):
+        for key, x in zip(spectra, (t, E, D_LL)):
             spectra[key].append(x)
 
-        eta_wall = datetime.timedelta(seconds=int((time.time() - t0)*(len(t_out) - 1 - i)/max(i, 1)))
-        print(f"real={j} t/te={t/TE:.2f}  ETA={eta_wall}", flush=True)
+        now = time.time()
+        gflops = (step - step_last)*FLOP_STEP/(now - t_last)/1e9
+        t_last, step_last = now, step
+        eta_wall = datetime.timedelta(seconds=int((now - t0)*(len(t_out) - 1 - i)/max(i, 1)))
+        print(f"real={j} t/te={t/TE:.2f}  GFLOP/s={gflops:.0f}  ETA={eta_wall}", flush=True)
 
     out.close()
     np.savez(f"spectral/spectrum_{j}.npz", t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu, **{key: np.array(v) for key, v in spectra.items()})

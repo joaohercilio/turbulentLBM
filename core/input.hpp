@@ -59,6 +59,7 @@ inline void loadInitialFieldsFromFile(dfloat* moments, dfloat* deviceFields, dim
     for (int mId = 0; mId < NUMBER_OF_MOMENTS; mId++) {
         // load to host vector
         file.getDataSet(std::string("VTKHDF/PointData/") + FIELD_NAMES[mId]).read_raw(hostField.data());
+        if (mId >= 4) for (auto& v : hostField) v *= 2 * PI / NX;   // s_ij: 2*pi domain -> lattice time
         // copy from host to device
         cuda_CHECK(cudaMemcpy(deviceFields + mId*nPoints, hostField.data(), nPoints*sizeof(dfloat), cudaMemcpyHostToDevice));
     }

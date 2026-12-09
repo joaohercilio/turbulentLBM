@@ -4,7 +4,7 @@
 #include <cuda_runtime.h>
 
 
-using dfloat = double;
+using dfloat = float;
 
 constexpr dfloat PI {3.14159265358979323846};
 

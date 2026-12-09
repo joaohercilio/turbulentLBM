@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <vector>
 #include <highfive/highfive.hpp>
@@ -42,13 +43,15 @@ inline void appendValue(HighFive::DataSet dataset, T value)
 
 inline void createOutputFile(const size_t nx, const size_t ny, const size_t nz)
 {
-    HighFive::File file("output.vtkhdf", HighFive::File::Truncate);
+    std::filesystem::create_directories("lbm");
+    HighFive::File file("lbm/output_7.vtkhdf", HighFive::File::Truncate);
     HighFive::Group root = file.createGroup("VTKHDF");
 
     root.createAttribute("Version", std::vector<long long>{2, 3});
     root.createAttribute("WholeExtent", std::vector<long long>{0, (long long)nx - 1, 0, (long long)ny - 1, 0, (long long)nz - 1});
     root.createAttribute("Origin", std::vector<double>{0, 0, 0});
     root.createAttribute("Spacing", std::vector<double>{1 , 1, 1});
+    root.createAttribute("Direction", std::vector<double>{1, 0, 0, 0, 1, 0, 0, 0, 1});
 
     const char typeName[] = "ImageData";
     HighFive::FixedLengthStringType typeString(sizeof(typeName) - 1, HighFive::StringPadding::NullPadded);
@@ -78,7 +81,7 @@ inline void writeFields(const dfloat* moments, dfloat* scratch, double t, const 
     cuda_CHECK(cudaGetLastError());
     cuda_CHECK(cudaMemcpy(hostVelocity.data(), deviceVelocity, 3 * nPoints * sizeof(float), cudaMemcpyDeviceToHost));
 
-    HighFive::File file("output.vtkhdf", HighFive::File::ReadWrite);
+    HighFive::File file("lbm/output_7.vtkhdf", HighFive::File::ReadWrite);
     HighFive::Group root = file.getGroup("VTKHDF");
     HighFive::DataSet velocity = root.getDataSet("PointData/velocity");
     const size_t step = velocity.getDimensions()[0];

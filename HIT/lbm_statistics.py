@@ -3,13 +3,23 @@ import numpy as np
 import cupy as cp
 import h5py
 
-cp.cuda.Device(int(sys.argv[1])).use()
+# ====================================================== INPUT / OUTPUT
+
+REAL = int(sys.argv[1]) if len(sys.argv) > 1 else 0     # realization: python lbm_statistics.py 3
+
+INPUT_FILE    = f"lbm/output_{REAL}.vtkhdf"       # LBM output (VTKHDF, time series)
+STATS_FILE    = f"lbm/statistics_{REAL}.dat"
+SPECTRUM_FILE = f"lbm/spectrum_{REAL}.npz"
+
+DEVICE = REAL % 2      # even realizations on GPU 0, odd on GPU 1 (same as the LBM)
+cp.cuda.Device(DEVICE).use()
 
 # ====================================================== SIMULATION PARAMETERS
 
 N = 512
 TAU = 0.51
-TE = 60.0
+TE = float(np.loadtxt("initial/snapshots.dat", skiprows=1)[REAL, 3])   # eddy turnover, pseudo-spectral units
+    
 
 # ====================================================== CALCULATED VARIABLES
 
@@ -26,19 +36,14 @@ kx = cp.fft.fftfreq(N, 1/N)
 kz = cp.fft.rfftfreq(N, 1/N)
 
 k = [kx[:, None, None], kx[None, :, None], kz[None, None, :]]
-ik = [1j*x for x in k]
 k2 = k[0]**2 + k[1]**2 + k[2]**2
-
-inv_k2 = cp.where(k2 != 0, 1/k2, 0)
-
-dealias = (cp.abs(k[0]) < N//3) & (cp.abs(k[1]) < N//3) & (cp.abs(k[2]) < N//3)
 
 w = cp.where((kz == 0) | (kz == N//2), 1.0, 2.0)[None, None, :]
 
 # ====================================================== STATISTICS DEFINITIONS
 
 
-shell = cp.rint(cp.sqrt(k2)).astype(cp.int64).ravel()
+shell = cp.rint(cp.sqrt(k2)).astype(cp.int32).ravel()
 kc = np.arange(N//2 + 1)
 r_sep = np.arange(0, N//2 + 1, 2)*delta
 
@@ -52,73 +57,23 @@ HEADER = ("t t_te K eps urms lambda ReL eta L11 te eta_delta "
 # ========================================================= KERNELS
 
 
-cross = cp.ElementwiseKernel(
-    "T a, T b, T c, T d",
-    "T z",
-    "z = a*b - c*d",
-    "cross")
-
-projection = cp.ElementwiseKernel(
-    "float64 kx, float64 ky, float64 kz, float64 inv_k2, bool mask",
-    "complex128 ax, complex128 ay, complex128 az",
-    """
-    auto p = (kx*ax + ky*ay + kz*az)*inv_k2;
-    double m = mask ? 1.0 : 0.0;
-    ax = (ax - kx*p)*m;
-    ay = (ay - ky*p)*m;
-    az = (az - kz*p)*m;
-    """,
-    "projection")
-
 modal_energy = cp.ElementwiseKernel(
     "complex128 ax, complex128 ay, complex128 az, float64 w", "float64 e",
     "e = 0.5*w*(norm(ax) + norm(ay) + norm(az))",
     "modal_energy")
-
-modal_transfer = cp.ElementwiseKernel(
-    "complex128 ax, complex128 ay, complex128 az, complex128 nx, complex128 ny, complex128 nz, float64 w",
-    "float64 t",
-    "t = w*(real(conj(ax)*nx) + real(conj(ay)*ny) + real(conj(az)*nz))",
-    "modal_transfer")
-
-
-def project(a):
-    projection(k[0], k[1], k[2], inv_k2, dealias, a[0], a[1], a[2])
-
-
-def nonlinear(u_hat):
-    ux = bwd(u_hat[0])
-    uy = bwd(u_hat[1])
-    uz = bwd(u_hat[2])
-
-    # omega = ifft (  k x u_hat  )
-
-    omx = bwd(cross(ik[1], u_hat[2], ik[2], u_hat[1]))
-    omy = bwd(cross(ik[2], u_hat[0], ik[0], u_hat[2]))
-    omz = bwd(cross(ik[0], u_hat[1], ik[1], u_hat[0]))
-
-    nl_hat = cp.empty_like(u_hat)
-    nl_hat[0] = fwd(cross(uy, omz, uz, omy))
-    nl_hat[1] = fwd(cross(uz, omx, ux, omz))
-    nl_hat[2] = fwd(cross(ux, omy, uy, omx))
-
-    project(nl_hat)
-    return nl_hat
 
 
 def energy(u_hat, w):
     return modal_energy(u_hat[0], u_hat[1], u_hat[2], w)
 
 
-def transfer(u_hat, nl_hat, w):
-    return modal_transfer(u_hat[0], u_hat[1], u_hat[2], nl_hat[0], nl_hat[1], nl_hat[2], w)
-
-
 # ========================================================= LBM VELOCITY FIELD
 
 
 def lbm_velocity(f, i):
-    return cp.stack([fwd(cp.asarray(c[:], dtype=cp.float64)) for c in f[f"u/3D/{i}"]])
+    # VTKHDF stores velocity as (step, z, y, x, component); transpose to (x, y, z)
+    u = cp.asarray(f["VTKHDF/PointData/velocity"][i])
+    return cp.stack([fwd(u[..., c].T.astype(cp.float64)) for c in range(3)])
 
 
 # ========================================================= STATISTICS
@@ -138,7 +93,6 @@ def record(t, u_hat):
     lamb = np.sqrt(15*urms**2/(2*Om))
     eta  = (nu**3/eps)**0.25
     L11  = 3*np.pi/4*np.sum(E[1:]/kc[1:])/K
-    Pi   = -np.cumsum(shell_sum(transfer(u_hat, nonlinear(u_hat), w)))
 
     S, F, Ir, D_LL = [], [], [], []
 
@@ -176,26 +130,30 @@ def record(t, u_hat):
 
     Ir_mean = np.mean(Ir)
     print(f"t/te={t_te:5.2f} ReL={ReL:6.1f} Ir={Ir_mean:.3f}", flush=True)
-    return row, E, Pi, D_LL
+    return row, E, D_LL
 
 
 # ======================================================== MAIN LOOP
 
-out = open("statistics.dat", "w")
+out = open(STATS_FILE, "w")
 out.write("# " + HEADER + "\n")
-spectra = dict(t=[], E=[], Pi=[], DLL=[])
+spectra = dict(t=[], E=[], DLL=[])
 
-with h5py.File("fields.h5", "r") as f:
-    steps = np.loadtxt("times.dat", ndmin=2)[:, 1]
+with h5py.File(INPUT_FILE, "r") as f:
+    steps = f["VTKHDF/Steps/Values"][:]     # lattice time steps
 
     for i, step in enumerate(steps):
         u_hat = lbm_velocity(f, i)
-        t = step*delta
-        row, E, Pi, D_LL = record(t, u_hat)
+        t = step*delta                      # lattice step -> pseudo-spectral time (dt = 2*pi/N)
+        row, E, D_LL = record(t, u_hat)
         out.write(" ".join(f"{x:.10e}" for x in row) + "\n")
         out.flush()
-        for key, x in zip(spectra, (t, E, Pi, D_LL)):
+        for key, x in zip(spectra, (t, E, D_LL)):
             spectra[key].append(x)
 
 
-np.savez("spectrum.npz", t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu, **{key: np.array(v) for key, v in spectra.items()})
+out.close()
+np.savez(SPECTRUM_FILE, t_te=np.array(spectra["t"])/TE, kc=kc, r=r_sep, N=N, nu=nu, **{key: np.array(v) for key, v in spectra.items()})
+
+
+

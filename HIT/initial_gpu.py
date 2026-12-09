@@ -1,25 +1,24 @@
 import datetime
 import os
+import sys
 import time
 import numpy as np
 import cupy as cp
 import h5py
 
-cp.cuda.Device(1).use()
-
 # =========================== SIMULATION PARAMETERS
 
 N = 512
 TAU = 0.51
-ETA = 1.1
+ETA = 1
 
 K_FORCE = 2*np.sqrt(2)
 
 T_SPINUP = 15
 T_SPACE = 5
-N_REAL = 8
+REALIZATIONS = [int(r) for r in sys.argv[1:]] or list(range(8))
 
-CFL = 0.6   
+CFL = 0.6
 
 TL = 0
 
@@ -34,9 +33,6 @@ L = 2*np.pi / K_FORCE
 TE = (L**2 / eps)**(1/3)
 
 os.makedirs("initial", exist_ok=True)
-
-table = open("initial/snapshots.dat", "w")
-table.write("realization ReL eta/delta TE L11 Ma\n")
 
 
 # =========================== FOURIER SPACE DEFINITIONS
@@ -61,6 +57,9 @@ forced = (k2 > 0) & (k2 <= K_FORCE**2)
 fidx = cp.nonzero(forced)    # forcing lives only on these few modes
 kF = [cp.broadcast_to(x, k2.shape)[fidx] for x in k]
 
+M = 8                        # the forced modes all fit on a small M^3 grid
+fidx_M = (fidx[0] % M, fidx[1] % M, fidx[2])
+
 lin = -nu*k2
 
 rng = cp.random.default_rng()
@@ -69,6 +68,8 @@ NF = float(cp.sum(w*forced))
 eps_star = eps/(2*NF)
 
 b_hat = cp.zeros((3, fidx[0].size), dtype=cp.complex128)
+
+FLOP_STEP = 27*2.5*N**3*np.log2(N**3)   # 9 FFTs per RK stage, 3 stages
 
 
 # ============================== INITIAL VELOCITY FIELD
@@ -144,7 +145,7 @@ def energy(u_hat):
 
 
 def noise():
-    return N**1.5*cp.stack([fwd(rng.standard_normal((N, N, N)))[fidx] for _ in range(3)])
+    return M**1.5*cp.fft.rfftn(rng.standard_normal((3, M, M, M)), axes=(1, 2, 3), norm="forward")[:, fidx_M[0], fidx_M[1], fidx_M[2]]
 
 
 def forcing(dt):
@@ -195,8 +196,8 @@ def save(real, u_hat):
     eta_delta = eta/delta
     te = L11/urms
     Ma_max = np.sqrt(3)*umax
-    table.write(f"{real} {ReL:.1f} {eta_delta:.3f} {te:.2f} {L11:.3f} {Ma_max:.4f}\n")
-    table.flush()
+    with open("initial/snapshots.dat", "a") as table:
+        table.write(f"{real} {ReL:.1f} {eta_delta:.3f} {te:.2f} {L11:.3f} {Ma_max:.4f}\n")
 
 
 # ============================= MAIN LOOP
@@ -205,15 +206,15 @@ def save(real, u_hat):
 u_hat = initial_velocity()
 residual = cp.zeros_like(u_hat)
 
-t_save = TE*(T_SPINUP + T_SPACE*np.arange(N_REAL))
+t_save = TE*(T_SPINUP + T_SPACE*np.arange(len(REALIZATIONS)))
 t, step, i = 0.0, 0, 0
 
 RK = tuple(zip((0.0, -5/9, -153/128), (1/3, 15/16, 8/15)))
 
-t0 = time.time()
+t0 = t_last = time.time()
 
 
-while i < N_REAL:
+while i < len(REALIZATIONS):
 
     if step % 5 == 0:
         umax = float(cp.abs(bwd(u_hat)).max())
@@ -231,9 +232,12 @@ while i < N_REAL:
 
     if step % 1000 == 0:
         eps_inst = 2*nu*float(cp.sum(energy(u_hat)*k2))
-        eta_wall = datetime.timedelta(seconds=int((time.time() - t0)*(t_save[-1] - t)/t))
-        print(f"step={step} t/te={t/TE:.2f} eps/eps_T={eps_inst/eps:.3f} dt={dt:.3e} ETA={eta_wall}", flush=True)
+        now = time.time()
+        gflops = 1000*FLOP_STEP/(now - t_last)/1e9
+        t_last = now
+        eta_wall = datetime.timedelta(seconds=int((now - t0)*(t_save[-1] - t)/t))
+        print(f"step={step} t/te={t/TE:.2f} eps/eps_T={eps_inst/eps:.3f} dt={dt:.3e} GFLOP/s={gflops:.0f} ETA={eta_wall}", flush=True)
 
     if t >= t_save[i] - 1e-12:
-        save(i, u_hat)
+        save(REALIZATIONS[i], u_hat)
         i += 1

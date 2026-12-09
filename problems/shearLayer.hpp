@@ -13,7 +13,6 @@ constexpr int NX {256};
 constexpr int NY {768};
 constexpr int NZ {154};
 
-constexpr double U_SCALE {1};
 
 
 constexpr double U {0.05};
